@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAP APP</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+</head>
+<body>
+     
+     {{ stations|json_script:"stations-data" }}
+
+
+    {% block content %}
+     <div id ="map" style="height: 500px; width: 100%;"></div>
+    <script>
+
+        var stations = JSON.parse(document.getElementById('stations-data').textContent);
+       
+        var map = L.map('map').setView([41.5055, -72.700], 8);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
+        
+        stations.forEach(station => { 
+            L.marker([station.latitude,station.longitude]).addTo(map)
+  
+        });
+
+    map.on('click',(event) => {
+        lat = event.latlng.lat
+        lng = event.latlng.lng
+        L.marker([lat,lng]).addTo(map)
+        fetch(`/nearest_station?latitude=${lat}&longitude=${lng}`).then(response => response.json()).then(result => {
+             station_coordinates = result.coordinates
+             user_coordinates = [lat,lng]
+             let polyline = L.polyline([user_coordinates,station_coordinates]).addTo(map)
+
+
+             var popup = L.popup()
+             .setLatLng([lat,lng])
+             .setContent(`<p>Nearest station is ${result.distance} km away.</p>`).openOn(map);
+        });
+
+        
+    });
+         
+    </script>
+    {% endblock %}
+</body>
+</html>
